@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cờ Tỷ Phú  - Web Lobby Client</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #0f172a url('https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?q=80&w=1920') no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .lobby-box {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            width: 500px;
+            padding: 35px;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: white;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 26px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .room-display {
+            text-align: center;
+            font-size: 18px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 15px;
+            border-radius: 50px;
+            width: fit-content;
+            margin: 0 auto 20px auto;
+            font-weight: 600;
+            letter-spacing: 1px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .status-bar {
+            text-align: center;
+            padding: 8px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .connected { background: rgba(46, 125, 50, 0.5); color: #81c784; border: 1px solid #4caf50; }
+        .disconnected { background: rgba(198, 40, 40, 0.5); color: #e57373; border: 1px solid #f44336; }
+
+        .player-list { margin-bottom: 25px; }
+
+        .player-slot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 14px 20px;
+            margin-bottom: 12px;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-size: 16px;
+        }
+
+        .slot-name { font-weight: 500; }
+        .slot-status { font-weight: bold; }
+        .ready { color: #69db7c; text-shadow: 0 0 10px rgba(105,219,124,0.5); }
+        .waiting { color: #ced4da; }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 14px;
+            background: rgba(255, 255, 255, 0.95);
+            border: none;
+            border-radius: 12px;
+            outline: none;
+            font-size: 15px;
+            color: #222;
+            font-weight: 600;
+        }
+
+        button {
+            padding: 14px 22px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-action { background: #4dabf7; color: white; }
+        .btn-action:hover { background: #339af0; }
+
+        .btn-ready {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            background: #2b8a3e;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-ready:hover { background: #237032; }
+        .btn-ready.is-ready { background: #e03131; }
+        .btn-ready.is-ready:hover { background: #c92a2a; }
+
+        .menu-screen { display: flex; flex-direction: column; gap: 15px; }
+        .or-divider { text-align: center; margin: 5px 0; font-size: 14px; color: rgba(255,255,255,0.7); }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="lobby-box">
+    <div id="menuScreen" class="menu-screen">
+        <h2>Cờ Tỷ Phú</h2>
+        <div style="text-align: center; font-size: 14px; margin-bottom: 10px; color: #ffe3e3;">Nhập tên của bạn để bắt đầu</div>
+        <input type="text" id="globalNameInput" placeholder="Nhập tên của bạn...">
+        
+        <button class="btn-action" style="background: #e64980;" onclick="createRoom()">➕ Tạo Phòng Mới</button>
+        <div class="or-divider">— HOẶC —</div>
+        <div class="controls" style="margin-bottom: 0;">
+            <input type="text" id="roomCodeInput" placeholder="Nhập mã phòng 5 số..." maxlength="5" style="text-align: center; letter-spacing: 2px;">
+            <button class="btn-action" onclick="joinRoomWithCode()">Vào Phòng</button>
+        </div>
+    </div>
+
+    <div id="lobbyScreen" class="hidden">
+        <h2>Phòng Chờ</h2>
+        <div id="roomTitle" class="room-display">PHÒNG: -----</div>
+        <div id="connectionStatus" class="status-bar disconnected">🔄 Đang kết nối đến Server...</div>
+
+        <div class="player-list">
+            <div class="player-slot"><span class="slot-name" id="name-0">Đang đợi người chơi...</span><span class="slot-status" id="status-0">-</span></div>
+            <div class="player-slot"><span class="slot-name" id="name-1">Đang đợi người chơi...</span><span class="slot-status" id="status-1">-</span></div>
+            <div class="player-slot"><span class="slot-name" id="name-2">Đang đợi người chơi...</span><span class="slot-status" id="status-2">-</span></div>
+            <div class="player-slot"><span class="slot-name" id="name-3">Đang đợi người chơi...</span><span class="slot-status" id="status-3">-</span></div>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="lobbyNameInput" placeholder="Đổi tên trong phòng...">
+            <button class="btn-action" onclick="changeName()">Đổi Tên</button>
+        </div>
+        <button id="readyBtn" class="btn-ready" onclick="toggleReady()">Sẵn Sàng</button>
+    </div>
+</div>
+
+<script>
+    let ws;
+    let amIReady = false;
+    let currentRoomCode = "";
+    let myCurrentName = "";
+
+    window.onload = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const roomParam = urlParams.get('room');
+        if (roomParam && roomParam.length === 5) {
+            document.getElementById("roomCodeInput").value = roomParam.toUpperCase();
+            document.getElementById("globalNameInput").value = "Player_" + Math.floor(Math.random() * 900 + 100);
+        } else {
+            document.getElementById("globalNameInput").value = "Host_" + Math.floor(Math.random() * 900 + 100);
+        }
+    };
+
+    function createRoom() {
+        let name = document.getElementById("globalNameInput").value.trim();
+        if (!name) return alert("Bạn chưa nhập tên kìa!");
+
+        let randomCode = "";
+        for (let i = 0; i < 5; i++) {
+            randomCode += Math.floor(Math.random() * 10).toString();
+        }
+
+        currentRoomCode = randomCode;
+        myCurrentName = name;
+        
+        window.history.pushState({}, '', `?room=${currentRoomCode}`);
+        startLobbyNetwork();
+    }
+
+    function joinRoomWithCode() {
+        let name = document.getElementById("globalNameInput").value.trim();
+        let code = document.getElementById("roomCodeInput").value.trim().toUpperCase();
+
+        if (!name) return alert("Bạn chưa nhập tên kìa!");
+        if (code.length !== 5) return alert("Mã phòng phải đúng 5 chữ số nha bạn!");
+
+        currentRoomCode = code;
+        myCurrentName = name;
+
+        window.history.pushState({}, '', `?room=${currentRoomCode}`);
+        startLobbyNetwork();
+    }
+
+    function startLobbyNetwork() {
+        // Ép giao diện hiển thị ngay lập tức khi kích hoạt
+        document.getElementById("menuScreen").classList.add("hidden");
+        document.getElementById("lobbyScreen").classList.remove("hidden");
+        document.getElementById("roomTitle").innerText = "PHÒNG: " + currentRoomCode;
+        document.getElementById("lobbyNameInput").value = myCurrentName;
+
+        try {
+            wss://perm-sanding-irritate.ngrok-free.dev
+
+            ws.onopen = () => {
+                const statusBox = document.getElementById("connectionStatus");
+                statusBox.innerText = "🟢 Kết nối Server THÀNH CÔNG!";
+                statusBox.className = "status-bar connected";
+
+                ws.send(JSON.stringify({ 
+                    action: "join_lobby", 
+                    name: myCurrentName,
+                    room: currentRoomCode 
+                }));
+            };
+
+            ws.onclose = () => {
+                const statusBox = document.getElementById("connectionStatus");
+                statusBox.innerText = "❌ Mất kết nối tới Server.";
+                statusBox.className = "status-bar disconnected";
+                clearUI();
+            };
+
+            ws.onerror = (error) => {
+                const statusBox = document.getElementById("connectionStatus");
+                statusBox.innerText = "❌ LỖI: Chưa bật Server Python!";
+                statusBox.className = "status-bar disconnected";
+            };
+
+            ws.onmessage = (event) => {
+                let data = JSON.parse(event.data);
+
+                if (data.event === "lobby_update") {
+                    updateLobbyUI(data.players);
+                } else if (data.event === "lobby_full") {
+                    alert("Phòng " + currentRoomCode + " đã đầy!");
+                    backToMenu();
+                } else if (data.event === "start_game") {
+                    alert("🎮 ĐỦ 4 NGƯỜI SẴN SÀNG! Đang chuyển tiếp sang Unity 3D...");
+                }
+            };
+
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function updateLobbyUI(players) {
+        clearUI();
+        for (let i = 0; i < players.length; i++) {
+            if (i < 4) {
+                document.getElementById(`name-${i}`).innerText = players[i].name;
+                const statusText = document.getElementById(`status-${i}`);
+                if (players[i].is_ready) {
+                    statusText.innerText = "[ SẴN SÀNG ]";
+                    statusText.className = "slot-status ready";
+                } else {
+                    statusText.innerText = "[ ĐANG CHỜ ]";
+                    statusText.className = "slot-status waiting";
+                }
+            }
+        }
+    }
+
+    function clearUI() {
+        for (let i = 0; i < 4; i++) {
+            document.getElementById(`name-${i}`).innerText = "Đang đợi người chơi...";
+            document.getElementById(`status-${i}`).innerText = "-";
+            document.getElementById(`status-${i}`).className = "slot-status";
+        }
+    }
+
+    function changeName() {
+        let newName = document.getElementById("lobbyNameInput").value.trim();
+        if (newName !== "" && ws.readyState === WebSocket.OPEN) {
+            myCurrentName = newName;
+            ws.send(JSON.stringify({ action: "change_name", name: newName }));
+        }
+    }
+
+    function toggleReady() {
+        if (ws.readyState === WebSocket.OPEN) {
+            amIReady = !amIReady;
+            const readyBtn = document.getElementById("readyBtn");
+            if (amIReady) {
+                readyBtn.innerText = "HỦY SẴN SÀNG";
+                readyBtn.classList.add("is-ready");
+            } else {
+                readyBtn.innerText = "SẴN SÀNG";
+                readyBtn.classList.remove("is-ready");
+            }
+            ws.send(JSON.stringify({ action: "toggle_ready" }));
+        }
+    }
+</script>
+</body>
+</html>
