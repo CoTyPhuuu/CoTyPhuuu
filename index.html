@@ -171,9 +171,8 @@
         <button id="readyBtn" class="btn-ready" onclick="toggleReady()">Sẵn Sàng</button>
     </div>
 </div>
-
 <script>
-    let ws;
+    let ws; // Khai báo biến ws ở ngoài cùng để tất cả hàm đều dùng được
     let amIReady = false;
     let currentRoomCode = "";
     let myCurrentName = "";
@@ -192,15 +191,10 @@
     function createRoom() {
         let name = document.getElementById("globalNameInput").value.trim();
         if (!name) return alert("Bạn chưa nhập tên kìa!");
-
         let randomCode = "";
-        for (let i = 0; i < 5; i++) {
-            randomCode += Math.floor(Math.random() * 10).toString();
-        }
-
+        for (let i = 0; i < 5; i++) { randomCode += Math.floor(Math.random() * 10).toString(); }
         currentRoomCode = randomCode;
         myCurrentName = name;
-        
         window.history.pushState({}, '', `?room=${currentRoomCode}`);
         startLobbyNetwork();
     }
@@ -208,26 +202,23 @@
     function joinRoomWithCode() {
         let name = document.getElementById("globalNameInput").value.trim();
         let code = document.getElementById("roomCodeInput").value.trim().toUpperCase();
-
         if (!name) return alert("Bạn chưa nhập tên kìa!");
         if (code.length !== 5) return alert("Mã phòng phải đúng 5 chữ số nha bạn!");
-
         currentRoomCode = code;
         myCurrentName = name;
-
         window.history.pushState({}, '', `?room=${currentRoomCode}`);
         startLobbyNetwork();
     }
 
     function startLobbyNetwork() {
-        // Ép giao diện hiển thị ngay lập tức khi kích hoạt
         document.getElementById("menuScreen").classList.add("hidden");
         document.getElementById("lobbyScreen").classList.remove("hidden");
         document.getElementById("roomTitle").innerText = "PHÒNG: " + currentRoomCode;
         document.getElementById("lobbyNameInput").value = myCurrentName;
 
         try {
-            wss://perm-sanding-irritate.ngrok-free.dev
+            // SỬA Ở ĐÂY: Khởi tạo ws bằng từ khóa 'new WebSocket'
+            ws = new WebSocket("wss://perm-sanding-irritate.ngrok-free.dev");
 
             ws.onopen = () => {
                 const statusBox = document.getElementById("connectionStatus");
@@ -250,28 +241,25 @@
 
             ws.onerror = (error) => {
                 const statusBox = document.getElementById("connectionStatus");
-                statusBox.innerText = "❌ LỖI: Chưa bật Server Python!";
+                statusBox.innerText = "❌ LỖI: Không thể kết nối Server!";
                 statusBox.className = "status-bar disconnected";
             };
 
             ws.onmessage = (event) => {
                 let data = JSON.parse(event.data);
-
                 if (data.event === "lobby_update") {
                     updateLobbyUI(data.players);
                 } else if (data.event === "lobby_full") {
                     alert("Phòng " + currentRoomCode + " đã đầy!");
-                    backToMenu();
-                } else if (data.event === "start_game") {
-                    alert("🎮 ĐỦ 4 NGƯỜI SẴN SÀNG! Đang chuyển tiếp sang Unity 3D...");
+                    location.reload();
                 }
             };
-
         } catch (e) {
-            console.error(e);
+            console.error("Lỗi kết nối:", e);
         }
     }
 
+    // ... (Giữ nguyên các hàm updateLobbyUI, clearUI, changeName, toggleReady bên dưới)
     function updateLobbyUI(players) {
         clearUI();
         for (let i = 0; i < players.length; i++) {
@@ -299,14 +287,14 @@
 
     function changeName() {
         let newName = document.getElementById("lobbyNameInput").value.trim();
-        if (newName !== "" && ws.readyState === WebSocket.OPEN) {
+        if (newName !== "" && ws && ws.readyState === WebSocket.OPEN) {
             myCurrentName = newName;
             ws.send(JSON.stringify({ action: "change_name", name: newName }));
         }
     }
 
     function toggleReady() {
-        if (ws.readyState === WebSocket.OPEN) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
             amIReady = !amIReady;
             const readyBtn = document.getElementById("readyBtn");
             if (amIReady) {
